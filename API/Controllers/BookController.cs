@@ -1,45 +1,101 @@
+using Application.Commands;
+using Application.Dtos;
+using Application.Queries;
 using Domain;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Persistence;
 
 namespace API.Controllers;
 
-public class BookController(AppDbContext context) : BaseController
+public class BooksController(IMediator mediator) : BaseController
 {
-    [HttpGet("GetAll")]
-    public async Task<ActionResult<ICollection<Book>>> GetBooks()
+    [HttpGet]
+    public async Task<ActionResult<ICollection<Book>>> GetAllBooks(CancellationToken cancellationToken)
     {
-        var books = await context.Books.ToListAsync();
-        return Ok(books);
+        try
+        {
+            var query = new GetAllBooksQuery();
+            var books = await mediator.Send(query, cancellationToken);
+            return Ok(books);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
-    [HttpGet("GetById/{id:int}")]
-    public async Task<ActionResult<Book?>> GetBook(int id)
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<Book?>> GetBook(Guid id, CancellationToken cancellationToken)
     {
-        var book=await context.Books.FindAsync(id);
-        return Ok(book);
+        try
+        {
+            var query = new GetBookByIdQuery() { Id = id };
+            var book = await mediator.Send(query, cancellationToken);
+            if (book is null)
+                return NotFound($"book {id} not found");
+            return Ok(book);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
     
-    [HttpPost("Add")]
-    public async Task<ActionResult> AddBook([FromBody] Book book)
+    [HttpPost]
+    public async Task<ActionResult> AddBook([FromBody] BookDto book, CancellationToken cancellationToken)
     {
-        // await context.Books.AddAsync(book);
-        // await context.SaveChangesAsync();
-        // return  Ok($"Book {book.Id} Added");
-        throw new NotImplementedException();
+        try
+        {
+            var command = new AddBookCommand
+            {
+                Name = book.Name,
+                Author = book.Author,
+                Category = book.Category
+            };
+            var result = await mediator.Send(command, cancellationToken);
+            return Ok(result);
+        }
+        catch (Exception e)
+        {
+            return BadRequest(e.Message);
+        }
     }
 
-    [HttpPut("Update")]
-    public async Task<ActionResult> UpdateBook([FromBody] Book book)
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult> UpdateBook(Guid id, [FromBody] BookDto book, CancellationToken cancellationToken)
     {
-        throw new  NotImplementedException();
+        try
+        {
+            var command = new UpdateBookCommand
+            {
+                Id = id,
+                Name = book.Name,
+                Author = book.Author,
+                Category = book.Category
+            };
+            var result = await mediator.Send(command, cancellationToken);
+            return Ok(result);
+        }
+        catch (Exception e)
+        {
+            return BadRequest(e.Message);
+        }
     }
 
-    [HttpDelete("Delete/{id:int}")]
-    public async Task<ActionResult> DeleteBook(int id)
+    [HttpDelete("{id:guid}")]
+    public async Task<ActionResult> DeleteBook(Guid id, CancellationToken cancellationToken)
     {
-        // context.Books.remo
-        throw new NotImplementedException();
+        try
+        {
+            var command = new DeleteBookCommand { Id = id };
+            var result = await mediator.Send(command, cancellationToken);
+            if (!result)
+                return NotFound($"book {id} not found");
+            return Ok(result);
+        }
+        catch (Exception e)
+        {
+            return BadRequest(e.Message);
+        }
     }
 }

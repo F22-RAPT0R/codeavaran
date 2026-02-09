@@ -1,5 +1,9 @@
+using Application;
 using Microsoft.EntityFrameworkCore;
+using Domain.Repositories.Books;
 using Persistence;
+using Persistence.Repositories.Book.Command;
+using Persistence.Repositories.Book.Query;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +16,15 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddScoped<IBookQueryRepository, BookQueryRepository>();
+builder.Services.AddScoped<IBookCommandRepository, BookCommandRepository>();
+
+// mediatr
+builder.Services.AddMediatR(cfg => 
+{
+    cfg.RegisterServicesFromAssembly(typeof(ApplicationAssemblyMarker).Assembly);
+});
 
 var app = builder.Build();
 

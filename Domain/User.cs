@@ -2,10 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Domain;
 
-public class User
+public class User : BaseEntity
 {
-    [Key]
-    public required int Id { get; set; }
     public required string Name { get; set; }
     public required string PhoneNumber { get; set; }
 }
